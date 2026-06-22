@@ -1,0 +1,10 @@
+.git
+node_modules
+server/node_modules
+npm-debug.log
+.env
+.vscode
+.idea
+specifications
+*.log
+.DS_Store
