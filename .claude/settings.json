@@ -1,0 +1,47 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Edit",
+      "Write",
+      "Grep",
+      "Glob",
+      "mcp__context7",
+      "Bash(docker:*)",
+      "Bash(docker compose:*)",
+      "Bash(docker-compose:*)",
+      "Bash(docker buildx:*)",
+      "mcp__docker",
+      "Bash(git status:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git switch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git branch:*)",
+      "Bash(git merge:*)",
+      "Bash(git tag:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git restore:*)",
+      "Bash(git stash:*)",
+      "Bash(git init:*)",
+      "Bash(git show:*)",
+      "Bash(git rev-parse:*)",
+      "mcp__playwright",
+      "Bash(npx playwright:*)",
+      "Bash(playwright:*)"
+    ],
+    "deny": [
+      "Bash(docker push:*)",
+      "Bash(docker login:*)",
+      "Bash(docker system prune:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git remote add:*)",
+      "Bash(git remote set-url:*)"
+    ]
+  }
+}
