@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPEC-001 · Full-stack Contact Manager (REST API + PostgreSQL)</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1a1d23;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --code-bg: #f6f7f9;
+    --maxw: 820px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    font-size: 16px;
+  }
+  .page { max-width: var(--maxw); margin: 0 auto; padding: 48px 24px 96px; }
+  header.spec-head { border-bottom: 2px solid var(--fg); padding-bottom: 20px; margin-bottom: 32px; }
+  .spec-id {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase;
+  }
+  h1 { font-size: 30px; line-height: 1.2; margin: 8px 0 16px; }
+  .badge {
+    display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line);
+  }
+  .badge[data-status="Draft"]       { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+  .badge[data-status="Approved"]    { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+  .badge[data-status="Implemented"] { background: var(--accent-soft); color: #1e40af; border-color: #bfdbfe; }
+  .badge[data-status="Superseded"]  { background: #f3f4f6; color: #4b5563; border-color: var(--line); }
+  table.meta { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  table.meta td { padding: 4px 0; vertical-align: top; }
+  table.meta td:first-child { width: 140px; color: var(--muted); }
+  h2 { font-size: 19px; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 13px; margin: 24px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  p { margin: 0 0 14px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  table.grid { width: 100%; border-collapse: collapse; margin: 8px 0 18px; font-size: 14px; }
+  table.grid th, table.grid td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  table.grid th { background: var(--code-bg); font-weight: 600; }
+  table.grid td.id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; color: var(--accent); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto; font-size: 13px; line-height: 1.45; }
+  footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  @media print {
+    body { font-size: 12px; }
+    .page { padding: 0; max-width: none; }
+    h2 { page-break-after: avoid; }
+    table, pre, li { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="spec-head">
+    <div class="spec-id">SPEC-001</div>
+    <h1>Full-stack Contact Manager (REST API + PostgreSQL)</h1>
+    <span class="badge" data-status="Draft">Draft</span>
+    <table class="meta">
+      <tr><td>Author</td><td>Alberto Melendez</td></tr>
+      <tr><td>Created</td><td>2026-06-22</td></tr>
+      <tr><td>Last updated</td><td>2026-06-22</td></tr>
+      <tr><td>Status</td><td>Draft</td></tr>
+    </table>
+  </header>
+
+  <section>
+    <h2>1 · Summary</h2>
+    <p>Turn the scaffolded Advanced Contact Manager into a working full-stack application. A self-contained
+    <code>index.html</code> frontend presents a list view of contacts and supports the basic create, read, update,
+    and delete operations. It talks over a REST API to a small Node.js / Express service, which persists contacts
+    in a PostgreSQL database. Both the API and the database run as Docker containers, and the entire stack starts
+    with a single <code>docker compose up --build</code>.</p>
+  </section>
+
+  <section>
+    <h2>2 · Context &amp; problem statement</h2>
+    <p>The project was scaffolded under the <strong>Static HTML (single file)</strong> archetype, whose rules
+    forbid a build step, runtime dependencies, and a server. The requested feature — contacts stored in a backend
+    database accessed through a REST API — cannot be satisfied within those constraints.</p>
+    <p>This specification therefore documents a deliberate, user-approved <strong>expansion of the archetype</strong>:
+    the frontend remains a single hand-written <code>index.html</code> with inline CSS/JS and no bundler, but the
+    project gains a minimal Node.js backend and a PostgreSQL container alongside it. The expansion was explicitly
+    authorised before any code was written, and the <code>CLAUDE.md</code> archetype section is updated as part of
+    the change so the repository's source of truth stays accurate.</p>
+  </section>
+
+  <section>
+    <h2>3 · Goals</h2>
+    <ul>
+      <li>Persist contacts (name + email) in PostgreSQL so data survives page reloads and restarts.</li>
+      <li>Expose a clean REST API over the contacts resource for list / create / update / delete.</li>
+      <li>Provide a usable single-page UI with a list view and forms for the basic operations.</li>
+      <li>Make the whole stack reproducible and runnable with one Docker Compose command.</li>
+      <li>Keep the frontend a self-contained <code>index.html</code> with no bundler or package manager.</li>
+      <li>Keep the dependency surface tiny: <code>express</code> and <code>pg</code> only.</li>
+    </ul>
+    <h3>Non-goals</h3>
+    <ul>
+      <li>No authentication, accounts, or multi-user separation.</li>
+      <li>No contact fields beyond name and email (no phone, avatar, groups, etc.).</li>
+      <li>No production deployment, registry publishing, or orchestration config.</li>
+      <li>No ORM, migration framework, or frontend JS framework / build pipeline.</li>
+      <li>No pagination or search in this iteration (the list returns all contacts).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>4 · Requirements</h2>
+    <h3>Functional</h3>
+    <table class="grid">
+      <thead><tr><th>ID</th><th>Requirement</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr><td class="id">FR-1</td><td>The UI shows a list view of all contacts (name + email), sorted by name.</td><td>Must</td></tr>
+        <tr><td class="id">FR-2</td><td>A user can add a contact by entering a name and email; the new contact appears in the list.</td><td>Must</td></tr>
+        <tr><td class="id">FR-3</td><td>A user can edit an existing contact's name and/or email.</td><td>Must</td></tr>
+        <tr><td class="id">FR-4</td><td>A user can delete a contact, with a confirmation step before removal.</td><td>Must</td></tr>
+        <tr><td class="id">FR-5</td><td>The API exposes REST endpoints: <code>GET/POST /api/contacts</code> and <code>PUT/DELETE /api/contacts/:id</code>.</td><td>Must</td></tr>
+        <tr><td class="id">FR-6</td><td>The server validates input: name is non-empty, email matches a basic format; invalid input returns HTTP 400.</td><td>Must</td></tr>
+        <tr><td class="id">FR-7</td><td>Email is unique; a duplicate email returns HTTP 409 and the UI surfaces a clear message.</td><td>Must</td></tr>
+        <tr><td class="id">FR-8</td><td>The UI shows loading, empty (no contacts yet), and error states.</td><td>Should</td></tr>
+      </tbody>
+    </table>
+    <h3>Non-functional</h3>
+    <table class="grid">
+      <thead><tr><th>ID</th><th>Requirement</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="id">NFR-1</td><td>The full stack starts with a single command.</td><td><code>docker compose up --build</code>; app at <code>http://localhost:3000</code>.</td></tr>
+        <tr><td class="id">NFR-2</td><td>Frontend and API are served same-origin to avoid CORS.</td><td>The API container also serves <code>index.html</code>.</td></tr>
+        <tr><td class="id">NFR-3</td><td>All SQL uses parameterized queries.</td><td>Prevents SQL injection; no string interpolation into SQL.</td></tr>
+        <tr><td class="id">NFR-4</td><td>Docker base images are pinned, never <code>latest</code>.</td><td><code>node:20-alpine</code>, <code>postgres:16-alpine</code>.</td></tr>
+        <tr><td class="id">NFR-5</td><td>Secrets are not committed.</td><td>Only <code>.env.example</code> is tracked; real <code>.env</code> is git-ignored.</td></tr>
+        <tr><td class="id">NFR-6</td><td>Contact data persists across container restarts.</td><td>PostgreSQL data stored on a named Docker volume.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>5 · Proposed design</h2>
+    <p>A single-page <code>index.html</code> (vanilla HTML/CSS/JS) renders a contact list and an add/edit form. It
+    uses the <code>fetch()</code> API against relative <code>/api/contacts</code> paths. Because the Express server
+    serves both the static page and the API on the same origin (<code>http://localhost:3000</code>), there is no
+    CORS configuration to manage.</p>
+    <p>The Express service owns all data access through the <code>pg</code> driver and a single connection pool
+    configured from <code>DATABASE_URL</code>. On startup it ensures the <code>contacts</code> table exists
+    (<code>CREATE TABLE IF NOT EXISTS</code>), which removes the need for a migration tool for this two-field model.
+    PostgreSQL runs in its own container with a named volume for persistence; the API container waits for the
+    database to pass a healthcheck before it starts handling requests.</p>
+    <p><em>Why this approach:</em> serving the page from the API keeps everything same-origin (no CORS) and preserves
+    the "one command to run it" experience, while the minimal <code>express</code> + <code>pg</code> stack avoids an
+    ORM, a bundler, and a frontend framework that a two-field resource does not justify.</p>
+  </section>
+
+  <section>
+    <h2>6 · Architecture &amp; components</h2>
+    <pre>Browser (index.html, vanilla JS)
+        │  fetch /api/contacts  (same origin)
+        ▼
+Node.js + Express  ──────────  container: api  (port 3000)
+   • serves index.html (static)
+   • REST routes /api/contacts
+   • pg connection pool
+        │  SQL (parameterized)
+        ▼
+PostgreSQL 16     ──────────  container: db   (named volume, healthcheck)</pre>
+    <p>Components and their files:</p>
+    <ul>
+      <li><code>index.html</code> — frontend SPA (list view, add/edit/delete, UI states).</li>
+      <li><code>server/server.js</code> — Express app: static serving + REST routes + validation.</li>
+      <li><code>server/db.js</code> — <code>pg</code> pool and startup schema creation.</li>
+      <li><code>server/package.json</code> — declares <code>express</code> and <code>pg</code>; <code>start</code> script.</li>
+      <li><code>server/Dockerfile</code> — pinned <code>node:20-alpine</code> image for the API.</li>
+      <li><code>docker-compose.yml</code> — <code>db</code> and <code>api</code> services, volume, healthcheck, ports.</li>
+      <li><code>.dockerignore</code>, <code>.env.example</code> — build hygiene and configuration template.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>7 · Data model</h2>
+    <p>A single <code>contacts</code> table:</p>
+    <pre>CREATE TABLE IF NOT EXISTS contacts (
+  id         SERIAL PRIMARY KEY,
+  name       TEXT        NOT NULL,
+  email      TEXT        NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);</pre>
+    <table class="grid">
+      <thead><tr><th>Column</th><th>Type</th><th>Constraints</th></tr></thead>
+      <tbody>
+        <tr><td class="id">id</td><td>SERIAL</td><td>Primary key</td></tr>
+        <tr><td class="id">name</td><td>TEXT</td><td>Not null, non-empty (validated in API)</td></tr>
+        <tr><td class="id">email</td><td>TEXT</td><td>Not null, unique, basic format (validated in API)</td></tr>
+        <tr><td class="id">created_at</td><td>TIMESTAMPTZ</td><td>Defaults to <code>now()</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>8 · Implementation plan</h2>
+    <ol>
+      <li>Create the <code>contacts</code> resource backend: <code>server/package.json</code>, <code>db.js</code> (pool + schema init), <code>server.js</code> (REST routes, validation, static serving).</li>
+      <li>Add the Docker stack: <code>server/Dockerfile</code>, <code>.dockerignore</code>, <code>.env.example</code>, and <code>docker-compose.yml</code> (db + api, volume, healthcheck).</li>
+      <li>Rewrite <code>index.html</code> into the full app: list view, add form, edit, delete-with-confirm, and loading/empty/error states, calling <code>/api/contacts</code> via <code>fetch()</code>.</li>
+      <li>Update <code>.gitignore</code> to exclude <code>node_modules/</code> and <code>.env</code>.</li>
+      <li>Bring the stack up with <code>docker compose up --build</code> and verify every CRUD path.</li>
+      <li>Update <code>CLAUDE.md</code> (archetype section + run instructions) to reflect the approved expansion.</li>
+      <li>Open a pull request into <code>main</code> for review.</li>
+    </ol>
+    <h3>REST API surface</h3>
+    <pre>GET    /api/contacts        → 200  list (all, sorted by name)
+POST   /api/contacts        → 201  create {name, email} | 400 | 409
+PUT    /api/contacts/:id    → 200  update {name, email}  | 400 | 404 | 409
+DELETE /api/contacts/:id    → 204  delete                | 404</pre>
+  </section>
+
+  <section>
+    <h2>9 · Testing &amp; validation</h2>
+    <p>Verification is manual and behavioural for this iteration:</p>
+    <ul>
+      <li>Start the stack with <code>docker compose up --build</code> and confirm both containers reach a healthy/running state.</li>
+      <li>Exercise the API directly with <code>curl</code>: list, create, update, delete, plus the failure paths (missing fields → 400, duplicate email → 409, unknown id → 404).</li>
+      <li>Drive the UI with Playwright (MCP): add a contact, see it in the list, edit it, delete it with confirmation, and observe the empty/error states.</li>
+      <li>Restart the containers and confirm contacts persist (validates the named volume).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>10 · Risks &amp; mitigations</h2>
+    <table class="grid">
+      <thead><tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr><td>Diverging from the Static-HTML archetype</td><td>Repository rules become inaccurate / confusing</td><td>Expansion explicitly approved; documented in this spec, <code>CLAUDE.md</code>, and the PR.</td></tr>
+        <tr><td>Committing secrets</td><td>Credential leak</td><td>Only <code>.env.example</code> tracked; real <code>.env</code> git-ignored.</td></tr>
+        <tr><td>API starts before the database is ready</td><td>Startup crash / failed first requests</td><td><code>depends_on</code> with a DB healthcheck; pool retries on first query.</td></tr>
+        <tr><td>Port conflicts on 3000 / 5432</td><td>Stack fails to start locally</td><td>Ports configurable via <code>.env</code>; documented in run instructions.</td></tr>
+        <tr><td>SQL injection</td><td>Data compromise</td><td>Parameterized queries everywhere; no string interpolation into SQL.</td></tr>
+        <tr><td>Using a floating <code>latest</code> base image</td><td>Non-reproducible builds</td><td>Pinned <code>node:20-alpine</code> and <code>postgres:16-alpine</code> per project rules.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>11 · Open questions</h2>
+    <ul>
+      <li>Should later iterations add search/filter and pagination once the contact count grows?</li>
+      <li>Are additional contact fields (phone, notes, tags) expected soon, which would justify a migration tool?</li>
+      <li>Is any authentication needed before this is shared beyond local use?</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>12 · References</h2>
+    <ul>
+      <li><code>CLAUDE.md</code> — project working agreement, archetype rules, and SDD workflow.</li>
+      <li>Express documentation — <code>https://expressjs.com/</code></li>
+      <li>node-postgres (<code>pg</code>) documentation — <code>https://node-postgres.com/</code></li>
+      <li>PostgreSQL 16 documentation — <code>https://www.postgresql.org/docs/16/</code></li>
+      <li>Docker Compose reference — <code>https://docs.docker.com/compose/</code></li>
+    </ul>
+  </section>
+
+  <footer>
+    SPEC-001 — generated by the <code>/specify</code> workflow. This document is the source of truth for the change described above.
+  </footer>
+</div>
+</body>
+</html>

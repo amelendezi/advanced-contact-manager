@@ -14,14 +14,45 @@ This file is the source of truth for how this project is built and changed. Befo
 - Say **what** changed and **why** (in commit messages and summaries), not just how.
 - If a request conflicts with the rules below, stop and flag it rather than quietly working around them.
 
-## Archetype: Static HTML
+## Archetype: Static HTML + backend (expanded in SPEC-001)
 
-A single `index.html` with inline CSS and JS. No build step, no dependencies, no server — just open it in a browser.
+Originally scaffolded as a single-file Static HTML app. As of **SPEC-001** (approved
+expansion), the project is full-stack: the frontend stays a self-contained `index.html`,
+but it now talks over a REST API to a Node/Express service backed by PostgreSQL, all run
+via Docker Compose.
+
+```
+index.html            Frontend — single file, inline CSS/JS, fetch() to /api
+server/               Backend API
+  server.js           Express app: REST routes + serves index.html (same origin)
+  db.js               pg connection pool + CREATE TABLE IF NOT EXISTS on boot
+  package.json        deps: express, pg
+  Dockerfile          node:20-alpine image (build context = repo root)
+docker-compose.yml    db (postgres:16-alpine) + api services
+.env.example          config template — copy to .env (git-ignored)
+specifications/       /specify HTML specs
+```
+
+### Running it
+```bash
+cp .env.example .env          # optional — defaults work out of the box
+docker compose up --build     # app at http://localhost:3000
+docker compose down           # stop (DB data persists in the db_data volume)
+```
+Override `API_PORT` / `POSTGRES_*` in `.env` if the defaults clash. The API serves
+`index.html` itself, so everything is same-origin — no CORS to configure.
+
+### REST API
+`GET /api/contacts` · `POST /api/contacts` · `PUT /api/contacts/:id` · `DELETE /api/contacts/:id`
+(contact = `{ name, email }`; email is unique).
 
 ### Rules for Claude
-- Keep everything in `index.html` unless it grows large enough to justify splitting; if you split, use local relative files only — **no bundler, no package manager.**
-- No runtime CDN dependencies unless I explicitly ask for one.
-- Vanilla HTML/CSS/JS by default.
+- **Frontend:** keep everything in `index.html` with inline CSS/JS. Vanilla HTML/CSS/JS,
+  **no bundler, no package manager, no frontend framework, no runtime CDN deps** unless I ask.
+- **Backend:** keep the dependency surface tiny (currently just `express` + `pg`). Don't add
+  an ORM, a migration framework, or new services without asking. Parameterized SQL only.
+- **Docker:** pin base image tags — **never `latest`**. Don't commit a real `.env`.
+- Prefer the smallest change; this is a small CRUD app, not a platform.
 
 # SDD — Spec-Driven Development
 
